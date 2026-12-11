@@ -189,6 +189,21 @@ app.get('/profile', verifyToken, async (req, res) => {
     }
 });
 
+  
+app.get('/users', verifyToken, verifyEditor, async (req, res) => {
+    try {
+        const users = await User.find().select('name email role');
+
+        res.status(200).json(users);
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Error fetching users'
+        });
+    }
+});
+
+
 // CREATE AND ASSIGN RECORD
 app.post('/records', verifyToken, verifyEditor, async (req, res) => {
     try {
