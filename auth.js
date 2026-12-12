@@ -13,23 +13,32 @@ function verifyToken(req, res, next) {
 
         const tokenParts = authHeader.split(' ');
 
-        if (tokenParts.length !== 2 || tokenParts[0] !== 'Bearer') {
+        if (
+            tokenParts.length !== 2 ||
+            tokenParts[0] !== 'Bearer' ||
+            !tokenParts[1]
+        ) {
             return res.status(401).json({
                 message: 'Invalid authorization format'
             });
         }
 
-        const token = tokenParts[1];
+        if (!process.env.JWT_SECRET) {
+            return res.status(500).json({
+                message: 'Authentication configuration error'
+            });
+        }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(
+            tokenParts[1],
+            process.env.JWT_SECRET
+        );
 
         req.user = decoded;
 
         next();
 
     } catch (error) {
-        console.log('JWT verification error:', error.message);
-
         return res.status(401).json({
             message: 'Invalid or expired token'
         });
@@ -37,7 +46,7 @@ function verifyToken(req, res, next) {
 }
 
 function verifyEditor(req, res, next) {
-    if (req.user.role !== 'EDITOR') {
+    if (!req.user || req.user.role !== 'EDITOR') {
         return res.status(403).json({
             message: 'Access denied. Editors only.'
         });
